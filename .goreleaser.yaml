@@ -1,0 +1,96 @@
+version: 2
+
+project_name: arksync
+
+before:
+  hooks:
+    - go mod tidy
+    # Embeds assets/windows/arksync.ico as the arksync.exe PE icon resource.
+    # go build auto-includes a *_windows_<arch>.syso placed next to main()
+    # for a matching GOARCH, so one .syso per Windows build target below.
+    - go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.4.1
+      -skip-versioninfo -icon=assets/windows/arksync.ico -o=cmd/arksync/resource_windows_386.syso
+    - go run github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.4.1
+      -skip-versioninfo -icon=assets/windows/arksync.ico -o=cmd/arksync/resource_windows_amd64.syso -64
+
+builds:
+  # The GUI (INT01) pulls in Fyne, whose drivers link against system
+  # GL via cgo (go-gl) — CGO_ENABLED=0 silently excludes those files at
+  # compile time rather than failing loudly, so a plain CGO-disabled
+  # cross-build looks fine until `arksync gui` is run. Each target below
+  # therefore needs CGO_ENABLED=1 plus a cgo cross-compiler for that
+  # OS/arch. darwin and linux/arm64 aren't cross-compiled here at all —
+  # darwin needs Apple's SDK (no legitimate headless-Linux install path),
+  # and linux/arm64's cross-compiler can link but has no arm64 sysroot for
+  # Fyne's GL/X11/Wayland system libs (apt only installs the amd64 .so on
+  # ubuntu-latest, so the final link fails on -lwayland-client and friends
+  # — confirmed on the v0.1 tag's actual release run). Both are built
+  # natively instead, on an arm64 Linux runner and a macOS runner
+  # respectively — see release.yml.
+  - id: arksync-linux-amd64
+    main: ./cmd/arksync
+    binary: arksync
+    env:
+      - CGO_ENABLED=1
+    goos:
+      - linux
+    goarch:
+      - amd64
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+  - id: arksync-windows-386
+    main: ./cmd/arksync
+    binary: arksync
+    env:
+      - CGO_ENABLED=1
+      - CC=i686-w64-mingw32-gcc
+      - CXX=i686-w64-mingw32-g++
+    goos:
+      - windows
+    goarch:
+      - "386"
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+  - id: arksync-windows-amd64
+    main: ./cmd/arksync
+    binary: arksync
+    env:
+      - CGO_ENABLED=1
+      - CC=x86_64-w64-mingw32-gcc
+      - CXX=x86_64-w64-mingw32-g++
+    goos:
+      - windows
+    goarch:
+      - amd64
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - id: arksync
+    ids:
+      - arksync-linux-amd64
+      - arksync-windows-386
+      - arksync-windows-amd64
+    name_template: >-
+      {{ .ProjectName }}_{{ if eq .Os "windows" }}Win{{ else }}Linux{{ end }}_{{ .Version }}-{{ if eq .Arch "amd64" }}x64{{ else if eq .Arch "386" }}x86{{ else }}{{ .Arch }}{{ end }}
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^test:"
+      - "^docs:"
+
+release:
+  prerelease: auto
+  # Reruns of this workflow (e.g. "Re-run jobs" without re-pushing the tag)
+  # hit the same release with assets already uploaded from a prior attempt;
+  # without this, GoReleaser 422s on every asset instead of overwriting it.
+  replace_existing_artifacts: true

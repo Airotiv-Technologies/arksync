@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=arksync
+GenericName=Sincronizador de saves R36S
+Comment=Sincroniza saves/ROMs do cartão R36S com o servidor RomM
+Exec=__ARKSYNC_BIN__ gui
+Icon=arksync
+Terminal=false
+Categories=Game;Utility;
+StartupNotify=true

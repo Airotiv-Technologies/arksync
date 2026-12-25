@@ -1,0 +1,142 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install cgo build deps (Fyne GUI + windows cross-compilers)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev gcc-mingw-w64-i686 gcc-mingw-w64-x86-64
+
+      - name: Extract release notes from the git tag
+        run: git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > /tmp/release-notes.md
+
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean --release-notes=/tmp/release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # linux/arm64 isn't part of the goreleaser job above: cross-compiling it
+  # with CC=aarch64-linux-gnu-gcc links fine, but ubuntu-latest's apt only
+  # has the amd64 .so for Fyne's GL/X11/Wayland deps, not an arm64 sysroot
+  # — the final link fails on -lwayland-client (confirmed on the v0.1 tag's
+  # real release run). Built natively here instead, on a GitHub-hosted
+  # arm64 runner (no cross-compiler needed), and attached to the same
+  # release the goreleaser job already created.
+  linux-arm64:
+    needs: goreleaser
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install cgo build deps (Fyne GUI)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+
+      - name: Build linux/arm64 binary
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=1 go build \
+            -ldflags "-s -w -X main.version=$VERSION" \
+            -o arksync ./cmd/arksync
+          tar -czf "arksync_Linux_${VERSION}-arm64.tar.gz" arksync
+          shasum -a 256 arksync_Linux_*.tar.gz > checksums_LinuxArm64.txt
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" arksync_Linux_*.tar.gz checksums_LinuxArm64.txt --clobber --repo "$GITHUB_REPOSITORY"
+
+  # darwin isn't part of the goreleaser job above: Fyne needs cgo, and
+  # cross-compiling cgo to macOS from Linux needs Apple's SDK, which has no
+  # legitimate install path on a headless Linux runner. Built natively here
+  # instead (no cross-compiler needed — amd64/arm64 are both just GOARCH on
+  # a real Mac) and attached to the same release the goreleaser job already
+  # created. Unverified as of 2026-11-04 — see docs-work/TODO-CONTEXT.md.
+  darwin:
+    needs: goreleaser
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Build icon.icns from the shared source icon
+        run: |
+          mkdir icon.iconset
+          sips -z 16 16     assets/icon.png --out icon.iconset/icon_16x16.png
+          sips -z 32 32     assets/icon.png --out icon.iconset/icon_16x16@2x.png
+          sips -z 32 32     assets/icon.png --out icon.iconset/icon_32x32.png
+          sips -z 64 64     assets/icon.png --out icon.iconset/icon_32x32@2x.png
+          sips -z 128 128   assets/icon.png --out icon.iconset/icon_128x128.png
+          sips -z 256 256   assets/icon.png --out icon.iconset/icon_128x128@2x.png
+          sips -z 256 256   assets/icon.png --out icon.iconset/icon_256x256.png
+          sips -z 512 512   assets/icon.png --out icon.iconset/icon_256x256@2x.png
+          sips -z 512 512   assets/icon.png --out icon.iconset/icon_512x512.png
+          sips -z 1024 1024 assets/icon.png --out icon.iconset/icon_512x512@2x.png
+          iconutil -c icns icon.iconset -o icon.icns
+
+      - name: Build darwin amd64 + arm64 .app bundles
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # macOS runners ship bash 3.2 (Apple avoids GPLv3), which has no
+          # associative arrays, so arch labels are resolved with a case instead.
+          for arch in amd64 arm64; do
+            case "$arch" in
+              amd64) arch_label=x64 ;;
+              arm64) arch_label=arm64 ;;
+            esac
+            GOOS=darwin GOARCH="$arch" CGO_ENABLED=1 go build \
+              -ldflags "-s -w -X main.version=$VERSION" \
+              -o arksync-bin ./cmd/arksync
+
+            APP="Arksync.app"
+            rm -rf "$APP"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            mv arksync-bin "$APP/Contents/MacOS/arksync-bin"
+            # Finder launches CFBundleExecutable with no args and no TTY,
+            # which arksync's own dispatch (main.go) treats as a usage
+            # error rather than the GUI — this wrapper is what makes
+            # double-clicking the bundle actually open arksync's window.
+            install -m 755 assets/macos/launcher.sh "$APP/Contents/MacOS/arksync"
+            cp icon.icns "$APP/Contents/Resources/icon.icns"
+            sed "s/__ARKSYNC_VERSION__/$VERSION/g" assets/macos/Info.plist.in > "$APP/Contents/Info.plist"
+
+            ditto -c -k --sequesterRsrc --keepParent "$APP" "arksync_MacOS_${VERSION}-${arch_label}.zip"
+          done
+          shasum -a 256 arksync_MacOS_*.zip > checksums_MacOS.txt
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" arksync_MacOS_*.zip checksums_MacOS.txt --clobber --repo "$GITHUB_REPOSITORY"
