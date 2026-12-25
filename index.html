@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>arksync — the sync trail</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-serif-display@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-serif-display@5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5/600.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true"><defs>
+  <g id="cloud"><path d="M-40 10 C -42 -8, -20 -20, -2 -12 C 8 -26, 36 -22, 38 -4 C 50 -2, 52 10, 44 10 Z" fill="currentColor"/></g>
+  <g id="tuft"><path d="M-6 0 L-3 -9 L0 0 L3 -12 L6 0 Z" fill="currentColor"/></g>
+  <g id="card"><path d="M-9 -12 L6 -12 L9 -9 L9 12 L-9 12 Z" fill="currentColor" stroke="#133822" stroke-width="1"/><rect x="-5" y="-9" width="3.4" height="6" fill="#133822"/><rect x="-0.5" y="-9" width="3.4" height="6" fill="#133822"/></g>
+</defs></svg>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a href="#" class="logo"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f7f3eb"/><path d="M6 15 L10 8 L13 12 L16 9 L19 15Z" fill="#1c4c2f"/></svg>arksync</a>
+    <nav><a href="#trail">The journey</a><a href="#quiz">Which setup?</a><a href="#alforge">Your library</a><a href="#final">Get it</a></nav>
+    <a href="https://github.com/Airotiv-Technologies/arksync" class="btn btn-cream small-btn">GitHub</a>
+  </div>
+</header>
+
+<section class="hero">
+  <svg class="hero-scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect width="1440" height="900" fill="#5a8299"/>
+    <g data-speed="0.03"><circle cx="1080" cy="230" r="120" fill="#f3dad2" opacity=".25"/><circle cx="1080" cy="230" r="70" fill="#e8a838"/></g>
+    <g class="drift"><use href="#cloud" transform="translate(300 170) scale(1.6)" color="#f3dad2" opacity=".7"/><use href="#cloud" transform="translate(860 120) scale(1.1)" color="#f3dad2" opacity=".5"/></g>
+    <g data-speed="0.08">
+      <polygon points="420,560 720,190 1020,560" fill="#43667a"/>
+      <polygon points="880,560 1120,280 1360,560" fill="#43667a" opacity=".75"/>
+      <polygon points="0,560 220,330 460,560" fill="#43667a" opacity=".6"/>
+    </g>
+    <g data-speed="0.16">
+      <path d="M0 600 Q 360 470 760 560 T 1440 520 L1440 900 L0 900Z" fill="#7aa374"/>
+    </g>
+    <g data-speed="0.24">
+      <path d="M0 700 Q 520 610 1000 690 T 1440 660 L1440 900 L0 900Z" fill="#1c4c2f"/>
+      <path d="M1440 820 C 1250 760, 1100 700, 980 690 C 900 684, 840 660, 790 620" stroke="#f3cb7d" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="2 20"/>
+      <use href="#card" transform="translate(1040 690) scale(2.4)" color="#f7f3eb"/>
+      <use href="#tuft" transform="translate(220 720) scale(2)" color="#133822"/><use href="#tuft" transform="translate(620 690) scale(1.6)" color="#133822"/>
+    </g>
+  </svg>
+  <div class="wrap hero-copy">
+    <p class="kicker reveal">An R36S handheld • a self-hosted RomM library</p>
+    <h1 class="reveal d1">Your save travels<br>back <em>on its own.</em></h1>
+    <form class="sentence reveal d2" id="search">
+      I play on a
+      <select class="fit" id="s-device"><option value="r36s">R36S handheld</option><option value="other">similar ArkOS device</option></select>
+      and keep everything on
+      <select class="fit" id="s-lib"><option value="romm">a self-hosted RomM server</option></select>,
+      checked
+      <select class="fit" id="s-freq"><option value="manual">whenever I plug the card in</option><option value="auto">automatically</option></select>.
+      <button class="go" type="submit" aria-label="Follow the trail">→</button>
+    </form>
+  </div>
+  <svg class="edge" viewBox="0 0 1440 120" preserveAspectRatio="none"><path d="M0 120 L0 70 Q 300 20 700 60 T 1440 40 L1440 120Z" fill="#f2ede0"/></svg>
+</section>
+
+<!-- O TRILHO: um percurso desenhado liga todas as etapas do sync -->
+<section class="map" id="trail">
+  <div class="wrap map-intro">
+    <h2 class="reveal">Six steps,<br><em>one quiet sync</em></h2>
+    <p class="reveal d1">Follow the line. Each stop is one thing arksync does between pulling the card and handing it back.</p>
+  </div>
+  <div class="trail-zone wrap" id="trail-zone">
+    <svg class="trail" id="trail-svg" aria-hidden="true"><path id="trail-path" fill="none"/><path id="trail-done" fill="none"/><g id="walker"><use href="#card" transform="scale(1.8)" color="#d6492a"/></g></svg>
+    <div id="stops"></div>
+  </div>
+</section>
+
+<!-- Qual é a minha instalação -->
+<section class="gardener" id="quiz">
+  <div class="wrap g-grid">
+    <svg class="g-fig reveal" viewBox="0 0 300 420" aria-hidden="true">
+      <ellipse cx="150" cy="400" rx="110" ry="14" fill="#133822" opacity=".15"/>
+      <path d="M110 400 L110 230 Q 150 200 190 230 L190 400Z" fill="#43667a"/>
+      <rect x="118" y="250" width="64" height="70" rx="8" fill="#e8a838"/>
+      <circle cx="150" cy="190" r="36" fill="#f3dad2"/>
+      <path d="M100 176 Q 150 120 200 176 L210 182 L90 182Z" fill="#b9855a"/>
+      <circle cx="138" cy="192" r="3" fill="#133822"/><circle cx="162" cy="192" r="3" fill="#133822"/>
+      <path d="M140 206 Q 150 214 160 206" stroke="#133822" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M190 260 Q 230 250 236 210" stroke="#43667a" stroke-width="16" fill="none" stroke-linecap="round"/>
+      <g id="hand-card" transform="translate(240 196) rotate(-14) scale(1.5)" style="opacity:0"><use href="#card" color="#d6492a"/></g>
+    </svg>
+    <div class="chat" id="chat"></div>
+  </div>
+</section>
+
+<!-- Três passos -->
+<section class="care" id="passos">
+  <div class="wrap">
+    <h2 class="reveal">Three steps,<br>and nothing else.</h2>
+    <div class="care-row">
+      <figure class="reveal"><svg viewBox="0 0 260 200"><path d="M130 20 L130 120" stroke="#1c4c2f" stroke-width="10" stroke-linecap="round"/><path d="M90 90 L130 130 L170 90" fill="none" stroke="#1c4c2f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="150" width="140" height="20" rx="6" fill="#7aa374"/></svg><figcaption><b>Install</b> one line for Linux/macOS, a zip for Windows, or build from source.</figcaption></figure>
+      <svg class="arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M5 40 Q 60 0 110 30" fill="none" stroke="#d6492a" stroke-width="3" stroke-dasharray="5 7"/><path d="M100 20 L112 31 L97 36" fill="none" stroke="#d6492a" stroke-width="3"/></svg>
+      <figure class="reveal d1"><svg viewBox="0 0 260 200"><rect x="60" y="40" width="140" height="120" rx="10" fill="#fcfaf6" stroke="#133822" stroke-width="5"/><circle cx="130" cy="80" r="18" fill="none" stroke="#5a8299" stroke-width="5"/><path d="M130 98 L130 112" stroke="#5a8299" stroke-width="5"/><rect x="90" y="124" width="80" height="10" rx="4" fill="#e8a838"/></svg><figcaption><b>Configure</b> point it at your RomM server once with <code>arksync config init</code>.</figcaption></figure>
+      <svg class="arrow" viewBox="0 0 120 60" aria-hidden="true"><path d="M5 30 Q 60 60 110 20" fill="none" stroke="#d6492a" stroke-width="3" stroke-dasharray="5 7"/><path d="M98 14 L111 20 L101 32" fill="none" stroke="#d6492a" stroke-width="3"/></svg>
+      <figure class="reveal d2"><svg viewBox="0 0 260 200"><circle cx="90" cy="100" r="50" fill="none" stroke="#1c4c2f" stroke-width="6"/><circle cx="170" cy="100" r="50" fill="none" stroke="#d6492a" stroke-width="6"/><path d="M70 80 L110 120 M110 80 L70 120" stroke="#1c4c2f" stroke-width="5" stroke-linecap="round" opacity=".4"/></svg><figcaption><b>Sync</b> plug in the card, hit sync, and let arksync do the reasoning.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="pack" id="alforge">
+  <div class="wrap pack-grid">
+    <div>
+      <h2 class="reveal">What's in<br><em>your library?</em></h2>
+      <p class="reveal d1">Tap the platforms you actually play. The satchel fills up as arksync learns your library.</p>
+      <p class="pack-pct"><b id="pct">0%</b> <span id="pack-msg">Start with your favourite.</span></p>
+    </div>
+    <div class="pack-stage">
+      <svg class="backpack" viewBox="0 0 300 360" aria-hidden="true">
+        <defs><clipPath id="bag-clip"><rect x="60" y="70" width="180" height="250" rx="40"/></clipPath></defs>
+        <path d="M110 70 C 110 20, 190 20, 190 70" fill="none" stroke="#133822" stroke-width="12"/>
+        <rect x="60" y="70" width="180" height="250" rx="40" fill="#1c4c2f"/>
+        <rect id="pack-fill" x="60" y="320" width="180" height="0" fill="#d6492a" clip-path="url(#bag-clip)"/>
+        <rect x="90" y="200" width="120" height="80" rx="20" fill="none" stroke="#f7f3eb" stroke-width="4" opacity=".5"/>
+        <rect x="140" y="110" width="20" height="40" rx="6" fill="#e8a838"/>
+      </svg>
+      <div class="items" id="items"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="soil" id="final">
+  <div class="wrap soil-grid">
+    <div><h2>Built in the open,<br>by Airotiv Technologies.</h2><p>arksync is free, MIT-licensed software. No telemetry, no account, no cloud — just your handheld and your own RomM server.</p></div>
+    <div class="soil-links">
+      <a href="https://github.com/Airotiv-Technologies/arksync">Source on GitHub</a>
+      <a href="https://github.com/Airotiv-Technologies/arksync/releases">Releases</a>
+      <a href="https://github.com/Airotiv-Technologies/arksync/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/rommapp/romm">RomM project</a>
+    </div>
+  </div>
+  <p class="wrap fine">© 2026 arksync • Template Atlas Poético</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
